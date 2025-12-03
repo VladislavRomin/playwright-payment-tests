@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  playwright-tests:
+    build: .
+    container_name: payment-tests
+    volumes:
+      - ./reports:/app/reports # Монтируем папку для отчетов
+      - ./screenshots:/app/screenshots # Монтируем папку для скриншотов
+    environment:
+      - PAYMENT_URL=https://dev.anysports.tv/v2/ru/payment/create/677
+    command: >
+      sh -c "pytest tests/ -v 
+      --html=reports/report.html 
+      --self-contained-html
+      && cp -r /app/screenshots /app/reports/ 2>/dev/null || true"

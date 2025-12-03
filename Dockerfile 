@@ -1,0 +1,28 @@
+# Используем официальный Python образ
+FROM python:3.11-slim
+
+# Устанавливаем системные зависимости для Playwright
+RUN apt-get update && apt-get install -y \
+    wget \
+    gnupg \
+    && rm -rf /var/lib/apt/lists/*
+
+# Устанавливаем Playwright и браузеры
+RUN pip install --no-cache-dir playwright==1.40.0
+RUN playwright install chromium
+RUN playwright install-deps chromium
+
+# Создаем директорию для проекта
+WORKDIR /app
+
+# Копируем зависимости
+COPY requirements.txt .
+
+# Устанавливаем Python зависимости
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Копируем весь проект
+COPY . .
+
+# Команда по умолчанию - запуск тестов
+CMD ["pytest", "tests/", "-v", "--html=report.html", "--self-contained-html"]

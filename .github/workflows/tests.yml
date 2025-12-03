@@ -1,0 +1,64 @@
+name: E2E Payment Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    - cron: '0 8 * * *' # Запускать каждый день в 8 утра
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        python-version: ['3.11']
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Playwright browsers
+        run: |
+          playwright install chromium
+          playwright install-deps
+
+      - name: Run payment tests
+        run: |
+          mkdir -p reports screenshots
+          pytest tests/ -v \
+            --html=reports/report.html \
+            --self-contained-html \
+            --junitxml=reports/junit.xml
+        env:
+          PAYMENT_URL: https://dev.anysports.tv/v2/ru/payment/create/677
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: test-reports
+          path: |
+            reports/
+            screenshots/
+
+      - name: Send notification on failure
+        if: failure()
+        uses: rtCamp/action-slack-notify@v2
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+          SLACK_COLOR: danger
+          SLACK_TITLE: '❌ E2E Payment Tests Failed'
+          SLACK_MESSAGE: 'Payment tests failed on commit: ${{ github.sha }}'
